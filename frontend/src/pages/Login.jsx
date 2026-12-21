@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google';
 import api from '../services/api';
 
 function Login() {
@@ -11,12 +12,12 @@ function Login() {
 
     const navigate = useNavigate();
 
+    // EMAIL AND PASSWORD LOGIN
     const handleLogin = async (e) => {
         e.preventDefault();
 
         setError('');
 
-        // Frontend email validation
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         if (!emailPattern.test(email.trim())) {
@@ -33,7 +34,6 @@ function Login() {
             });
 
             localStorage.setItem('token', response.data.token);
-
             navigate('/dashboard');
 
         } catch (err) {
@@ -44,6 +44,37 @@ function Login() {
             } else {
                 setError(message || 'Login failed. Please try again.');
             }
+
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // GOOGLE LOGIN
+    const handleGoogleLogin = async (credentialResponse) => {
+        setError('');
+
+        if (!credentialResponse.credential) {
+            setError('Google sign-in failed. Please try again.');
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            const response = await api.post('/auth/google', {
+                credential: credentialResponse.credential
+            });
+
+            localStorage.setItem('token', response.data.token);
+
+            navigate('/dashboard');
+
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                'Google login failed. Please try again.'
+            );
 
         } finally {
             setLoading(false);
@@ -113,6 +144,26 @@ function Login() {
                 >
                     {loading ? 'Logging in...' : 'Login'}
                 </button>
+
+                {/* Divider */}
+                <div className="flex items-center gap-3 my-6">
+                    <div className="flex-1 h-px bg-slate-700"></div>
+                    <span className="text-slate-500 text-sm">OR</span>
+                    <div className="flex-1 h-px bg-slate-700"></div>
+                </div>
+
+                {/* Google Login */}
+                <div className="flex justify-center">
+                    <GoogleLogin
+                        onSuccess={handleGoogleLogin}
+                        onError={() => {
+                            setError('Google sign-in failed. Please try again.');
+                        }}
+                        theme="filled_black"
+                        shape="rectangular"
+                        width="320"
+                    />
+                </div>
 
                 <p className="mt-6 text-center text-slate-400">
                     Don't have an account?{' '}
